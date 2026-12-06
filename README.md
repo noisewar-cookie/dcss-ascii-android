@@ -2,7 +2,7 @@
 
 An unofficial ASCII port of [Dungeon Crawl Stone Soup](https://crawl.develz.org/) for Android.
 
-This is a fork of [michaelbarlow7/dungeon-crawl-android](https://github.com/michaelbarlow7/dungeon-crawl-android), updated from DCSS 0.29.1 to **0.34.1**. Full credit to Michael Barlow for the original Android console port and JNI adapter architecture.
+This is a fork of [michaelbarlow7/dungeon-crawl-android](https://github.com/michaelbarlow7/dungeon-crawl-android), updated from DCSS 0.29.1 to **0.35.0**. Full credit to Michael Barlow for the original Android console port and JNI adapter architecture.
 
 Full disclosure, LLM AI code was used extensively for this project. The context engineering md files were not included in order to keep the repo clean, and because local project setups, tooling, and MCP used can differ dramatically. The goal of this project is to create the closest ASCII console experience of DCSS on mobile, and will make every effort to constrain AI code changes to just the wrapper, and avoid changing the core game source included in the submodule.
 
@@ -22,7 +22,7 @@ Full disclosure, LLM AI code was used extensively for this project. The context 
 
 This is an **ASCII/console** port — no tiles, no SDL2, no OpenGL. The game renders via Android's built-in terminal text rendering.
 
-- `android-crawl-console/` — Git submodule pointing to [crawl/crawl](https://github.com/crawl/crawl) at tag 0.34.1 (unmodified upstream)
+- `android-crawl-console/` — Git submodule pointing to [crawl/crawl](https://github.com/crawl/crawl) at tag 0.35.0 (unmodified upstream)
 - `android-console-patches/` — Custom files and patches applied on top of the submodule at build time:
   - `libandroid.cc` — JNI console adapter implementing `libconsole.h`
   - `Android.mk` / `Application.mk` — NDK build files
@@ -82,7 +82,7 @@ cd ..
 >
 > - Column labels: `UC Dmg`, `Body AC`, `Breath Size`, `Bees`, `Spell Skill`,
 >   `Tendrils`, `Petrify %`, `Ensnare %`, `Airstrike`, `Bat Recharge`, `RegenMP`,
->   `Bite`, `Devour Reg`, `Takedown`.
+>   `Bite`, `Devour Reg`, `Takedown`, `Stab %`, `Cloud Dur`.
 > - `special_damage_name` (kept at upstream length in `dat/forms/*.yaml`, mapped
 >   at display time): `Watery Grave Dmg`→`Grave Dmg`, `Frigid Wall Dmg`→`Frigid
 >   Dmg`, `Blinkbolt Dmg`→`Blinkbolt`.

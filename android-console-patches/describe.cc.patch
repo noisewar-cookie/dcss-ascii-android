@@ -1,8 +1,8 @@
 diff --git a/crawl-ref/source/describe.cc b/crawl-ref/source/describe.cc
-index 0a381e125d..df96a322b4 100644
+index 99cf309b7d..64b22b0568 100644
 --- a/crawl-ref/source/describe.cc
 +++ b/crawl-ref/source/describe.cc
-@@ -267,7 +267,15 @@ static string _format_prop_desc(string prop_name, string prop_desc)
+@@ -286,7 +286,15 @@ static string _format_prop_desc(string prop_name, string prop_desc)
  #endif
  
      const int name_len = strwidth(prop_name);
@@ -19,42 +19,34 @@ index 0a381e125d..df96a322b4 100644
      string padding = string(name_len, ' ');
      string justified_desc = replace_all(prop_desc, "\n", "\n" + padding);
  
-@@ -1384,11 +1392,17 @@ static string _skill_target_desc(skill_type skill, int scaled_target,
- static void _append_skill_target_desc(string &description, skill_type skill,
-                                         int scaled_target)
+@@ -1363,6 +1371,12 @@ static void _append_skill_target_desc(string &description, skill_type skill,
+                                         int scaled_target, int indent,
+                                         bool base = false)
  {
-+    // Word wrap (Android): the 4-space indent hanging-indents every wrapped
++    // Word wrap (Android): the indent hanging-indents every wrapped
 +    // continuation line, so drop it when wrap is active.
 +    extern int android_prose_wrap_cols;
 +    extern bool android_reflow_weapon_stats;
-+    const string pad = android_prose_wrap_cols > 0
-+                       && android_reflow_weapon_stats ? "\n" : "\n    ";
-     if (!you.has_mutation(MUT_DISTRIBUTED_TRAINING))
--        description += "\n    " + _skill_target_desc(skill, scaled_target, 100);
-+        description += pad + _skill_target_desc(skill, scaled_target, 100);
-     if (you.training[skill] > 0 && you.training[skill] < 100)
-     {
--        description += "\n    " + _skill_target_desc(skill, scaled_target,
-+        description += pad + _skill_target_desc(skill, scaled_target,
-                                                     you.training[skill]);
-     }
- }
-@@ -1406,7 +1420,13 @@ static string _desc_attack_delay(const item_def &item)
++    if (android_prose_wrap_cols > 0 && android_reflow_weapon_stats)
++        indent = 0;
+     const string prefix = "\n" + string(indent, ' ');
+     scaled_target = min(scaled_target, 270);
+     if (!base && skill_points_for_level(skill, scaled_target) < 0)
+@@ -1397,7 +1411,12 @@ static string _desc_attack_delay(const item_def &item)
  
-     const int cur_delay = you.attack_delay_with(&dummy).expected();
+     const float cur_delay = round(you.attack_delay_with(&dummy).expected());
  
--    return make_stringf("\n    Current attack delay: %.1f.", (float)cur_delay / 10);
+-    return make_stringf("\n    Current attack delay: %.1f.", cur_delay / 10);
 +    // Word wrap (Android): drop the hanging indent (part of the skill block).
 +    extern int android_prose_wrap_cols;
 +    extern bool android_reflow_weapon_stats;
 +    const char *pad = android_prose_wrap_cols > 0
 +                      && android_reflow_weapon_stats ? "\n" : "\n    ";
-+    return make_stringf("%sCurrent attack delay: %.1f.", pad,
-+                        (float)cur_delay / 10);
++    return make_stringf("%sCurrent attack delay: %.1f.", pad, cur_delay / 10);
  }
  
  static string _describe_missile_dmg_brand(const item_def &item)
-@@ -1536,9 +1556,16 @@ static void _append_skill_needed(string &description, const item_def &item,
+@@ -1596,9 +1615,16 @@ static void _append_skill_needed(string &description, const item_def &item,
      const bool useful = !is_useless_item(item) && crawl_state.need_save;
      if (useful)
      {
@@ -73,7 +65,7 @@ index 0a381e125d..df96a322b4 100644
          description += _your_skill_desc(skill, can_set_target, target_skill,
                                          std::move(skill_padding));
      }
-@@ -1552,6 +1579,13 @@ static void _append_weapon_stats(string &description, const item_def &item)
+@@ -1709,20 +1735,31 @@ static void _append_weapon_stats(string &description, const item_def &item)
      const int base_dam = property(item, PWPN_DAMAGE);
      const int mindelay_skill = _item_training_target(item);
  
@@ -84,19 +76,16 @@ index 0a381e125d..df96a322b4 100644
 +    const char *stat_sep = android_prose_wrap_cols > 0
 +                           && android_reflow_weapon_stats ? "\n" : "  ";
 +
-     if (item.base_type == OBJ_STAVES
-         && item.is_identified()
-         && staff_skill(static_cast<stave_type>(item.sub_type)) != SK_NONE
-@@ -1567,16 +1601,20 @@ static void _append_weapon_stats(string &description, const item_def &item)
+     if (is_unrandom_artefact(item, UNRAND_WOE))
      {
          const char *inf = Options.char_set == CSET_ASCII ? "inf" : "\u221e"; //"∞"
          description += make_stringf(
 -            "Base accuracy: %s  Base damage: %s  ",
 +            "Base accuracy: %s%sBase damage: %s%s",
-+            inf,
-+            stat_sep,
              inf,
 -            inf);
++            stat_sep,
++            inf,
 +            stat_sep);
      }
      else
@@ -112,7 +101,7 @@ index 0a381e125d..df96a322b4 100644
      }
  
      description += make_stringf(
-@@ -2162,11 +2200,18 @@ static string _describe_ammo(const item_def &item)
+@@ -2414,11 +2451,18 @@ static string _describe_ammo(const item_def &item)
          const int throw_delay = (10 + dam / 2);
          const int target_skill = _item_training_target(item);
  
@@ -132,7 +121,7 @@ index 0a381e125d..df96a322b4 100644
              (float) throw_delay / 10,
              (float) FASTEST_PLAYER_THROWING_SPEED / 10,
              target_skill / 10
-@@ -2281,13 +2326,20 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
+@@ -2583,13 +2627,20 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
          }
          if (!monster)
              description += "\n\n";
@@ -155,7 +144,7 @@ index 0a381e125d..df96a322b4 100644
                          + to_string(shield_block_limit(item));
              if (is_unrandom_artefact(item, UNRAND_WARLOCK_MIRROR))
                  description += _warlock_mirror_reflect_desc();
-@@ -2299,14 +2351,16 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
+@@ -2601,14 +2652,16 @@ static string _describe_armour(const item_def &item, bool verbose, bool monster)
                          + to_string(property(item, PARM_AC));
              if (get_armour_slot(item) == SLOT_BODY_ARMOUR)
              {
@@ -174,7 +163,7 @@ index 0a381e125d..df96a322b4 100644
                              + to_string(evp / 30);
              }
          }
-@@ -4063,6 +4117,9 @@ command_type describe_item_popup(const item_def &item,
+@@ -4437,6 +4490,9 @@ command_type describe_item_popup(const item_def &item,
          footer_text += formatted_string(_actions_desc(actions));
          auto footer = make_shared<Text>();
          footer->set_text(footer_text);
@@ -184,7 +173,7 @@ index 0a381e125d..df96a322b4 100644
          footer->set_margin_for_crt(1, 0, 0, 0);
          footer->set_margin_for_sdl(20, 0, 0, 0);
          vbox->add_child(std::move(footer));
-@@ -4210,12 +4267,20 @@ void inscribe_item(item_def &item)
+@@ -4589,12 +4645,20 @@ static bool _divine_casting()
   */
  static string _player_spell_stats(const spell_type spell)
  {
@@ -206,7 +195,7 @@ index 0a381e125d..df96a322b4 100644
                       schools.find("/") != string::npos ? "s" : "",
                       schools.c_str());
  
-@@ -4239,7 +4304,8 @@ static string _player_spell_stats(const spell_type spell)
+@@ -4618,7 +4682,8 @@ static string _player_spell_stats(const spell_type spell)
      }
      else
          failure = failure_rate_to_string(raw_spell_fail(spell));
@@ -214,9 +203,9 @@ index 0a381e125d..df96a322b4 100644
 +    description += make_stringf("%sFail: %s", stacked ? "\n" : "        ",
 +                                failure.c_str());
  
+     const pair<string, string> effect = effect_description(spell);
      const string damage_string = spell_damage_string(spell);
-     const string max_dam_string = spell_max_damage_string(spell);
-@@ -4729,7 +4795,8 @@ static void _get_spell_description(const spell_type spell,
+@@ -5309,7 +5374,8 @@ static void _get_spell_description(const spell_type spell,
   * @param inf[out]  The spell's description is concatenated onto the end of
   *                  inf.body.
   */
@@ -226,18 +215,18 @@ index 0a381e125d..df96a322b4 100644
  void get_spell_desc(const spell_type spell, describe_info &inf)
  {
      string desc;
-@@ -5580,6 +5647,24 @@ static void _attacks_table_row_throwing(const monster_info &mi,
+@@ -6214,6 +6280,24 @@ static void _attacks_table_row_throwing(const monster_info &mi,
  static void _build_table_of_attacks(mon_attack_desc_info &di,
                                      ostringstream &result)
  {
-+    // Word wrap (Android): the 3-column table (attack | max damage | bonus)
++    // Word wrap (Android): the attack table (attack | max damage | bonus)
 +    // overflows the narrow panel, so a long bonus folds back to column 0 under
 +    // "Attacks". When wrap is on, shorten the damage header to "Max Dmg" for
 +    // room and hang-indent the bonus so continuations align under "Bonus".
 +    extern int android_prose_wrap_cols;
 +    extern bool android_reflow_attack_bonus;
 +    const bool reflow = android_prose_wrap_cols > 0
-+                        && android_reflow_attack_bonus && di.has_any_flavour;
++                        && android_reflow_attack_bonus && di.has_any_bonus;
 +    const char *dmg_header = "Max Damage";
 +    if (reflow)
 +    {
@@ -250,14 +239,16 @@ index 0a381e125d..df96a322b4 100644
 +
      // Hopefully enough width for every possibility
      di.damage_width    = min(di.damage_width, (size_t) 31);
-     di.bonus_width     = min(di.bonus_width, 69 - di.damage_width);
-@@ -5596,24 +5681,42 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
+     di.bonus_width     = min(di.bonus_width, 69 - di.damage_width - di.range_width);
+@@ -6230,18 +6314,23 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
      // First, the table header
      result << padded_str(di.plural ? "Attacks" : "Attack",
                           di.attk_desc_width + 2)
 -           << padded_str("Max Damage", di.damage_width + 2);
 +           << padded_str(dmg_header, di.damage_width + 2);
-     if (di.has_any_flavour)
+     if (di.needs_range_desc)
+         result << padded_str("Range", di.range_width + 2);
+     if (di.has_any_bonus)
      {
 -        result << padded_str(di.flavour_without_dam ? "Bonus"
 -                                                    : "After Damaging Hits",
@@ -272,16 +263,17 @@ index 0a381e125d..df96a322b4 100644
      result << "\n";
  
      // Table body
-+    const int bonus_col = di.attk_desc_width + 2 + di.damage_width + 2;
++    const int bonus_col = di.attk_desc_width + 2 + di.damage_width + 2
++                          + (di.needs_range_desc ? di.range_width + 2 : 0);
      for (unsigned int i = 0; i < di.attack_descriptions.size(); ++i)
      {
          result << chop_string(di.attack_descriptions[i], di.attk_desc_width)
-                << "  "
-                << chop_string(di.damage_descriptions[i], di.damage_width)
--               << "  "
--               << chop_string(di.bonus_descriptions[i], di.bonus_width)
+@@ -6255,8 +6344,22 @@ static void _build_table_of_attacks(mon_attack_desc_info &di,
+                                     : di.range_descriptions[i], di.range_width) << "  ";
+         }
+ 
+-        result << chop_string(di.bonus_descriptions[i], di.bonus_width)
 -               << "\n";
-+               << "  ";
 +        if (reflow)
 +        {
 +            string bonus = di.bonus_descriptions[i];
@@ -301,7 +293,7 @@ index 0a381e125d..df96a322b4 100644
      }
  }
  
-@@ -7333,6 +7436,44 @@ static string _format_data_label(int value, bool show_sign, bool is_percent,
+@@ -8036,6 +8139,44 @@ static string _format_data_label(int value, bool show_sign, bool is_percent,
                                   red ? "</red>" : "");
  }
  
@@ -346,7 +338,7 @@ index 0a381e125d..df96a322b4 100644
  static void _maybe_note_armour_modifier(vector<vector<string>>& items,
                                          const Form& form,
                                          const int skill[3])
-@@ -7353,7 +7494,7 @@ static void _maybe_note_armour_modifier(vector<vector<string>>& items,
+@@ -8057,7 +8198,7 @@ static void _maybe_note_armour_modifier(vector<vector<string>>& items,
          change[i] = base_ac * mult[i] / 100;
  
      vector<string> labels;
@@ -355,7 +347,7 @@ index 0a381e125d..df96a322b4 100644
  
      for (int i = 0; i < 3; ++i)
      {
-@@ -7403,7 +7544,7 @@ static void _maybe_note_airstrike_damage(vector<vector<string>>& items,
+@@ -8107,7 +8248,7 @@ static void _maybe_note_airstrike_damage(vector<vector<string>>& items,
      }
  
      vector<string> labels;
@@ -364,7 +356,7 @@ index 0a381e125d..df96a322b4 100644
      labels.push_back(make_stringf("(%d-%d)d%d", data[0][0].num, data[0][1].num, data[0][0].size));
      labels.push_back(make_stringf("(%d-%d)d%d", data[1][0].num, data[1][1].num, data[1][0].size));
      labels.push_back(make_stringf("(%d-%d)d%d", data[2][0].num, data[2][1].num, data[2][0].size));
-@@ -7492,23 +7633,23 @@ static string _describe_talisman_form(transformation form_type)
+@@ -8196,23 +8337,23 @@ static string _describe_talisman_form(transformation form_type)
      items.push_back({"Skill", to_string(skill[0]), to_string(skill[1]), cur_skill});
  
      _maybe_populate_form_table(items, bind(&Form::mult_hp, form, 100, true, placeholders::_1), "HP", skill, -100, true, true, 1);
@@ -394,7 +386,7 @@ index 0a381e125d..df96a322b4 100644
      }
      if (form_type == transformation::blade)
      {
-@@ -7516,27 +7657,27 @@ static string _describe_talisman_form(transformation form_type)
+@@ -8220,27 +8361,27 @@ static string _describe_talisman_form(transformation form_type)
          _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Parry SH", skill, 0, false, false);
      }
      if (form_type == transformation::hive)
@@ -428,8 +420,23 @@ index 0a381e125d..df96a322b4 100644
 +        _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), _ww_label("Bat Swarm Recharge", "Bat Recharge"), skill, 0, true, false);
          _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Daze Power", skill, 0, false, false);
      }
+     if (form_type == transformation::jademantle)
+@@ -8252,12 +8393,12 @@ static string _describe_talisman_form(transformation form_type)
+     if (form_type == transformation::hypnogecko)
+     {
+         _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Shed Tail HP", skill, 0, false, false);
+-        _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Distraction Stab Chance", skill, 0, true, true);
++        _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), _ww_label("Distraction Stab Chance", "Stab %"), skill, 0, true, true);
+     }
+     if (form_type == transformation::mistmane)
+     {
+         _maybe_populate_form_table(items, bind(&Form::get_effect_size, form, placeholders::_1), "Cloud range", skill, 0, false, false, 10, 1);
+-        _maybe_populate_form_table(items, bind(&Form::get_cloud_duration, form, placeholders::_1), "Cloud duration", skill, 0, true, false);
++        _maybe_populate_form_table(items, bind(&Form::get_cloud_duration, form, placeholders::_1), _ww_label("Cloud duration", "Cloud Dur"), skill, 0, true, false);
+         _maybe_populate_form_table(items, bind(&Form::get_effect_chance, form, placeholders::_1), "Distill rate", skill, 0, true, false);
+     }
  
-@@ -7569,11 +7710,22 @@ static string _describe_talisman_form(transformation form_type)
+@@ -8290,11 +8431,22 @@ static string _describe_talisman_form(transformation form_type)
      // Actually output the table
      ostringstream description;
  
@@ -454,22 +461,23 @@ index 0a381e125d..df96a322b4 100644
      description << lines[1].to_colour_string() << "\n";
      description << lines[2].to_colour_string() << "\n";
      description << "<white>" << lines[3].to_colour_string() << "<lightgrey>\n";
-@@ -7582,7 +7734,13 @@ static string _describe_talisman_form(transformation form_type)
+@@ -8303,7 +8455,14 @@ static string _describe_talisman_form(transformation form_type)
          description << "\nClass: " << uppercase_first(holiness_description(form->holiness));
  
      // Now add various one-off bits of (generally non-scaling) data after that
--    TablePrinter pr(4, 80);
+-    TablePrinter pr(form_type == transformation::jademantle ? 2 : 4, 80);
 +    // Word wrap (Android): the 4-col grid pads each cell to 20 and folds mid-
 +    // cell on the narrow panel. Stack one stat per row instead when wrap is on.
 +    extern bool android_reflow_talisman_stats;
 +    const bool stack_stats = android_prose_wrap_cols > 0
 +                             && android_reflow_talisman_stats;
-+    TablePrinter pr(stack_stats ? 1 : 4,
++    TablePrinter pr(stack_stats ? 1
++                    : form_type == transformation::jademantle ? 2 : 4,
 +                    stack_stats ? android_prose_wrap_cols : 80);
      pr.AddRow();
  
      if (form->size != SIZE_CHARACTER)
-@@ -7677,7 +7835,7 @@ static string _describe_talisman_form(transformation form_type)
+@@ -8414,7 +8573,7 @@ static string _describe_talisman_form(transformation form_type)
                      << "\n";
      }
  

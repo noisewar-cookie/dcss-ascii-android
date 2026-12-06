@@ -9,7 +9,7 @@ description: Unofficial Android ASCII port of Dungeon Crawl Stone Soup
 
 An unofficial Android port of [Dungeon Crawl Stone Soup](https://crawl.develz.org/), focused on the classic ASCII console experience — no tiles, no SDL2, just terminal-rendered text on your phone.
 
-Currently bundles **DCSS 0.34.1**.
+Currently bundles **DCSS 0.35.0**.
 
 ## Download
 
@@ -26,7 +26,7 @@ APK releases are available on the
 
 ## About
 
-This is a fork of [michaelbarlow7/dungeon-crawl-android](https://github.com/michaelbarlow7/dungeon-crawl-android), updated from DCSS 0.29.1 to 0.34.1. Full credit to Michael Barlow for the original Android console port and JNI adapter architecture.
+This is a fork of [michaelbarlow7/dungeon-crawl-android](https://github.com/michaelbarlow7/dungeon-crawl-android), updated from DCSS 0.29.1 to 0.35.0. Full credit to Michael Barlow for the original Android console port and JNI adapter architecture.
 
 For build instructions, architecture details, and contribution information, see the [project README on GitHub](https://github.com/noisewar-cookie/dcss-ascii-android#readme).
 

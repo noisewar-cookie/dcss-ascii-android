@@ -52,20 +52,17 @@ cd "$PROJECT_DIR/android-crawl-console"
 for patch in "$PATCHES_DIR"/*.patch; do
     if [ -f "$patch" ]; then
         echo "  Applying $(basename "$patch")..."
-        git apply --check "$patch" 2>/dev/null && git apply "$patch" || echo "  (already applied or conflicts — skipping)"
+        if git apply --check "$patch" 2>/dev/null; then
+            git apply "$patch"
+        elif git apply --check --reverse "$patch" 2>/dev/null; then
+            echo "  (already applied — skipping)"
+        else
+            # Usually an upstream bump moved the patched code. Port it by hand
+            # (see the dcss_version_update skill), then regenerate the .patch.
+            echo "ERROR: $(basename "$patch") conflicts with upstream." >&2
+            exit 1
+        fi
     fi
-done
-echo ""
-
-# ── Step 3b: Sync help text files into assets/docs ──
-# command.cc:_get_help_section() opens every entry in help_files[] and asserts
-# on failure. Missing any of these crashes the app when '?' is pressed in-game.
-echo "Syncing help text files into assets/docs..."
-DOCS_SRC="$PROJECT_DIR/android-crawl-console/crawl-ref/docs"
-DOCS_DST="$PROJECT_DIR/assets/docs"
-mkdir -p "$DOCS_DST"
-for f in crawl_manual.txt aptitudes.txt quickstart.txt macros_guide.txt options_guide.txt; do
-    cp -v "$DOCS_SRC/$f" "$DOCS_DST/$f"
 done
 echo ""
 
@@ -74,6 +71,25 @@ echo ""
 # Sourced from the submodule so upstream bumps refresh it automatically.
 echo "Syncing LICENSE into assets..."
 cp -v "$PROJECT_DIR/android-crawl-console/LICENSE" "$PROJECT_DIR/assets/LICENSE.txt"
+
+# DCSS credits go inline in help.html (its WebView can't open a linked .txt).
+echo "Syncing CREDITS.txt into assets/help.html..."
+HELP_HTML="$PROJECT_DIR/assets/help.html"
+CREDITS_SRC="$PROJECT_DIR/android-crawl-console/crawl-ref/CREDITS.txt"
+if ! grep -q "CREDITS:BEGIN" "$HELP_HTML" || ! grep -q "CREDITS:END" "$HELP_HTML"; then
+    echo "ERROR: CREDITS:BEGIN/END markers missing from assets/help.html" >&2
+    exit 1
+fi
+CREDITS_ESC=$(mktemp)
+sed -e '1s/^\xEF\xBB\xBF//' -e 's/\r$//' -e 's/&/\&amp;/g' -e 's/</\&lt;/g' \
+    -e 's/>/\&gt;/g' "$CREDITS_SRC" > "$CREDITS_ESC"
+awk -v src="$CREDITS_ESC" '
+    /CREDITS:BEGIN/ { print; print "<pre class=\"credits\">";
+                      while ((getline l < src) > 0) print l;
+                      print "</pre>"; skip = 1; next }
+    /CREDITS:END/   { skip = 0 }
+    !skip' "$HELP_HTML" > "$HELP_HTML.tmp" && mv "$HELP_HTML.tmp" "$HELP_HTML"
+rm -f "$CREDITS_ESC"
 echo ""
 
 # ── Step 3b2b: Compile release changelogs into assets/docs ──
@@ -157,23 +173,6 @@ done
 echo "  $(ls "$DRAWABLE_DST"/title_*.png | wc -l) title images in res/drawable/"
 echo ""
 
-# ── Step 3c: Compute content hash of assets/dat/ ──
-# SplashActivity reads this and compares to the installed copy in filesDir.
-# If they match, dat/ is not re-extracted on launch — preserving file mtimes
-# so DCSS's TextDB freshness check (database.cc:_needs_update) keeps the
-# already-built SQLite caches valid. Hashes content + relative path only;
-# mtimes/sizes/perms are ignored so identical content always produces the
-# same hash regardless of when the tree was checked out.
-echo "Computing assets/dat/ content hash..."
-DAT_DIR="$PROJECT_DIR/assets/dat"
-HASH_FILE="$PROJECT_DIR/assets/dat-hash.txt"
-(
-    cd "$DAT_DIR"
-    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-) | sha256sum | awk '{print $1}' > "$HASH_FILE"
-echo "  dat-hash.txt: $(cat "$HASH_FILE")"
-echo ""
-
 # ── Step 4: Generate headers ──
 echo "Generating headers..."
 cd "$SOURCE_DIR"
@@ -197,9 +196,11 @@ perl util/gen-mi-enum
 
 echo ""
 echo "  Building tilegen..."
-if [ ! -f tilegen.exe ] && [ ! -f tilegen ]; then
+# Rebuild when upstream changed the tool sources (e.g. a version bump).
+if [ ! -f tilegen.exe ] && [ ! -f tilegen ] \
+   || [ -n "$(find rltiles/tool -newer tilegen.exe 2>/dev/null | head -1)" ]; then
     cd rltiles/tool
-    g++ -O0 -o ../../tilegen.exe tile.cc tile_colour.cc tile_list_processor.cc tile_page.cc tilegen.cc -I../../contrib/lua/src
+    g++ -O0 -o ../../tilegen.exe tile.cc tile_colour.cc tile_list_processor.cc tile_page.cc main.cc -I../../contrib/lua/src
     cd ../..
     echo "  tilegen built."
 else
@@ -212,6 +213,57 @@ for tile in main dngn floor wall feat player gui icons; do
     ../tilegen.exe -c "dc-${tile}.txt"
 done
 cd ..
+
+# ── Step 5: Generate help docs and sync into assets/docs ──
+# command.cc:_get_help_section() opens every entry in help_files[] and asserts
+# on failure. Missing any of these crashes the app when '?' is pressed in-game.
+# The first three are untracked upstream (Makefile GENERATED_DOCS); regenerate
+# them with the Makefile's recipes, after Step 4's species headers exist.
+echo ""
+echo "Generating help docs and syncing into assets/docs..."
+DOCS_SRC="$PROJECT_DIR/android-crawl-console/crawl-ref/docs"
+DOCS_DST="$PROJECT_DIR/assets/docs"
+perl util/gen-apt.pl "$DOCS_SRC/aptitudes.txt" "$DOCS_SRC/template/apt-tmpl.txt" \
+    species-data.h aptitudes.h util/gen-apt.pl
+cp "$DOCS_SRC/quickstart.md" "$DOCS_SRC/quickstart.txt"
+perl util/unrest.pl < "$DOCS_SRC/crawl_manual.rst" > "$DOCS_SRC/crawl_manual.txt"
+mkdir -p "$DOCS_DST"
+for f in crawl_manual.txt aptitudes.txt quickstart.txt macros_guide.txt options_guide.txt; do
+    cp -v "$DOCS_SRC/$f" "$DOCS_DST/$f"
+done
+
+# ── Step 6: Mirror upstream dat/ into assets/dat ──
+# Runs after Step 4: gen-luatags.pl writes dat/dlua/tags.lua.
+echo "Mirroring dat/ into assets/dat..."
+rm -rf "$PROJECT_DIR/assets/dat"
+cp -r "$SOURCE_DIR/dat" "$PROJECT_DIR/assets/dat"
+echo ""
+
+# ── Step 6b: Sync upstream settings/ into assets/settings ──
+# init.txt and macro.txt are ours; everything else is stock upstream.
+echo "Syncing settings/ into assets/settings..."
+for f in "$PROJECT_DIR/android-crawl-console/crawl-ref/settings"/*; do
+    [ "$(basename "$f")" = init.txt ] && continue
+    cp -r "$f" "$PROJECT_DIR/assets/settings/"
+done
+echo ""
+
+# ── Step 7: Compute content hash of assets/dat/ ──
+# SplashActivity reads this and compares to the installed copy in filesDir.
+# If they match, dat/ is not re-extracted on launch — preserving file mtimes
+# so DCSS's TextDB freshness check (database.cc:_needs_update) keeps the
+# already-built SQLite caches valid. Hashes content + relative path only;
+# mtimes/sizes/perms are ignored so identical content always produces the
+# same hash regardless of when the tree was checked out.
+echo "Computing assets/dat/ content hash..."
+DAT_DIR="$PROJECT_DIR/assets/dat"
+HASH_FILE="$PROJECT_DIR/assets/dat-hash.txt"
+(
+    cd "$DAT_DIR"
+    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
+) | sha256sum | awk '{print $1}' > "$HASH_FILE"
+echo "  dat-hash.txt: $(cat "$HASH_FILE")"
+echo ""
 
 echo ""
 echo "=== Setup complete ==="

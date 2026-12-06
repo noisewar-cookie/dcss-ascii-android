@@ -4,7 +4,7 @@
  *        track) and message capture (Message track). See
  *        RecordingImplementation.md.
  *
- * Written against DCSS 0.34.1 (submodule 1eebc1a2). Re-audit on every
+ * Written against DCSS 0.35.0 (submodule c5371359). Re-audit on every
  * submodule bump (see RecordingImplementation.md).
  *
  * VISIBILITY RULE (do not break): everything captured here must come from the

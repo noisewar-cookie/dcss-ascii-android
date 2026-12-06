@@ -1,8 +1,8 @@
 diff --git a/crawl-ref/source/output.cc b/crawl-ref/source/output.cc
-index 3c3bfb8186..572e32f1ba 100644
+index 1cd60c4386..bcd6e2d8e4 100644
 --- a/crawl-ref/source/output.cc
 +++ b/crawl-ref/source/output.cc
-@@ -406,6 +406,31 @@ static string _god_powers();
+@@ -416,6 +416,31 @@ static string _god_powers();
  static string _god_asterisks(bool leading_space = false);
  static int _god_status_colour(int default_colour);
  
@@ -34,7 +34,7 @@ index 3c3bfb8186..572e32f1ba 100644
  // Colour for captions like 'Health:', 'Str:', etc.
  #define HUD_CAPTION_COLOUR Options.status_caption_colour
  
-@@ -425,6 +450,10 @@ public:
+@@ -435,6 +460,10 @@ public:
      colour_t m_change_neg;
      colour_t m_empty;
      int horiz_bar_width;
@@ -45,7 +45,7 @@ index 3c3bfb8186..572e32f1ba 100644
  
      colour_bar(colour_t default_colour,
                 colour_t change_pos,
-@@ -486,12 +515,18 @@ public:
+@@ -496,12 +525,18 @@ public:
  #else
              if (cx < disp && cx < old_disp)
              {
@@ -66,7 +66,7 @@ index 3c3bfb8186..572e32f1ba 100644
                  putwch('=');
              }
              else if (cx < sub_disp)
-@@ -580,6 +615,44 @@ public:
+@@ -590,6 +625,44 @@ public:
          m_request_redraw_after = 0;
      }
  
@@ -111,7 +111,7 @@ index 3c3bfb8186..572e32f1ba 100644
   private:
      int m_old_disp;
      int m_request_redraw_after; // force a redraw at this turn count
-@@ -590,7 +663,10 @@ static colour_bar HP_Bar(LIGHTGREEN, GREEN, RED, DARKGREY);
+@@ -600,7 +673,10 @@ static colour_bar HP_Bar(LIGHTGREEN, GREEN, RED, DARKGREY);
  #ifdef USE_TILE_LOCAL
  static colour_bar MP_Bar(BLUE, BLUE, LIGHTBLUE, DARKGREY);
  #else
@@ -123,7 +123,7 @@ index 3c3bfb8186..572e32f1ba 100644
  #endif
  
  #ifdef USE_TILE_LOCAL
-@@ -648,6 +724,10 @@ void update_message_status()
+@@ -658,6 +734,10 @@ void update_message_status()
  }
  #endif
  
@@ -134,7 +134,7 @@ index 3c3bfb8186..572e32f1ba 100644
  void update_turn_count()
  {
      if (crawl_state.game_is_arena())
-@@ -661,29 +741,21 @@ void update_turn_count()
+@@ -671,29 +751,21 @@ void update_turn_count()
          return;
      }
  
@@ -176,7 +176,7 @@ index 3c3bfb8186..572e32f1ba 100644
  }
  
  static int _count_digits(int val)
-@@ -763,8 +835,25 @@ static void _print_stats_noise(int x, int y)
+@@ -773,8 +845,25 @@ static void _print_stats_noise(int x, int y)
  
      bool silence = silenced(you.pos());
      int level = silence ? 0 : you.get_noise_perception(true);
@@ -204,7 +204,7 @@ index 3c3bfb8186..572e32f1ba 100644
      colour_t noisecolour;
  
      // This is calibrated roughly so that in an open-ish area:
-@@ -801,6 +890,14 @@ static void _print_stats_noise(int x, int y)
+@@ -811,6 +900,14 @@ static void _print_stats_noise(int x, int y)
          textcolour(noisecolour);
          CPRINTF("%2d ", you.get_noise_perception(false));
      }
@@ -219,7 +219,7 @@ index 3c3bfb8186..572e32f1ba 100644
      else
      {
          Noise_Bar.horiz_bar_width = 9;
-@@ -812,12 +909,14 @@ static void _print_stats_noise(int x, int y)
+@@ -822,12 +919,14 @@ static void _print_stats_noise(int x, int y)
  
      if (silence)
      {
@@ -238,7 +238,7 @@ index 3c3bfb8186..572e32f1ba 100644
          Noise_Bar.reset(); // so it doesn't display a change bar after silence ends
      }
      else
-@@ -829,8 +928,11 @@ static void _print_stats_noise(int x, int y)
+@@ -839,8 +938,11 @@ static void _print_stats_noise(int x, int y)
          }
          else
          {
@@ -252,7 +252,7 @@ index 3c3bfb8186..572e32f1ba 100644
          }
  #ifndef USE_TILE_LOCAL
          // use the previous color for negative change in console; there's a
-@@ -939,7 +1041,10 @@ static void _print_stats_mp(int x, int y)
+@@ -949,7 +1051,10 @@ static void _print_stats_mp(int x, int y)
      }
      else
  #endif
@@ -263,7 +263,7 @@ index 3c3bfb8186..572e32f1ba 100644
  
      you.redraw_magic_points = false;
  }
-@@ -1018,107 +1123,177 @@ static short _get_stat_colour(stat_type stat)
+@@ -1028,113 +1133,177 @@ static short _get_stat_colour(stat_type stat)
  
  static void _print_stat(stat_type stat, int x, int y)
  {
@@ -328,7 +328,10 @@ index 3c3bfb8186..572e32f1ba 100644
 -
 -    CGOTOXY(x, y, GOTO_STAT);
 -    textcolour(HUD_CAPTION_COLOUR);
--    CPRINTF("Doom: ");
+-    if (!_is_using_small_layout())
+-        CPRINTF("Doom: ");
+-    else
+-        CPRINTF("Doom ");
 +        textcolour(HUD_CAPTION_COLOUR);
 +        NOWRAP_EOL_CPRINTF("Doom:");
  
@@ -358,11 +361,11 @@ index 3c3bfb8186..572e32f1ba 100644
 +    }
      you.redraw_doom = false;
 -}
- 
+-
 -static void _print_stats_contam(int x, int y)
 -{
 -    CGOTOXY(x, y, GOTO_STAT);
--
+ 
 -    // Hide the bar entirely if the player has no contam
 -    if (you.magic_contamination == 0 && !Options.always_show_doom_contam)
 +    if (you.magic_contamination > 0 || Options.always_show_doom_contam)
@@ -387,7 +390,10 @@ index 3c3bfb8186..572e32f1ba 100644
  
 -    CGOTOXY(x, y, GOTO_STAT);
      textcolour(HUD_CAPTION_COLOUR);
--    CPRINTF("Contam: ");
+-    if (!_is_using_small_layout())
+-        CPRINTF("Contam: ");
+-    else
+-        CPRINTF("Cont ");
 -
 -    const int contam = max(you.magic_contamination > 0 ? 1 : 0,
 -                           you.magic_contamination / 10);
@@ -495,7 +501,7 @@ index 3c3bfb8186..572e32f1ba 100644
 +    CGOTOXY(android_compact_hud ? 32 : 31, y, GOTO_STAT);
  
      // Color EV based on whether temporary effects are raising or lowering it
-     const int bonus = you.evasion_scaled(100) - you.evasion_scaled(100, true);
+     const int bonus = you.evasion_scaled(100) - you.evasion_scaled(100, false);
      textcolour(bonus < 0 ? RED
                           : bonus > 0 ? LIGHTBLUE
                                       : HUD_VALUE_COLOUR);
@@ -507,7 +513,24 @@ index 3c3bfb8186..572e32f1ba 100644
  
      you.redraw_evasion = false;
  }
-@@ -1512,15 +1687,348 @@ static void _redraw_title()
+@@ -1316,6 +1485,16 @@ static vector<status_light> _get_status_lights()
+     return out;
+ }
+ 
++// Android: the JNI/recording wire format is one colour per light, so
++// multi-colour lights (0.35 Xom blessings, Jademantle) use their first colour.
++static int _android_light_colour(const status_light &sl)
++{
++    for (const auto &op : sl.text.ops)
++        if (op.type == FSOP_COLOUR)
++            return op.colour;
++    return LIGHTGREY;
++}
++
+ static void _print_status_lights(int y)
+ {
+     vector<status_light> lights = _get_status_lights();
+@@ -1527,15 +1706,349 @@ static void _redraw_title()
      you.redraw_title = false;
  }
  
@@ -806,17 +829,18 @@ index 3c3bfb8186..572e32f1ba 100644
 +
 +    if (you.redraw_status_lights)
 +    {
-+        vector<status_light> lights;
-+        _get_status_lights(lights);
++        vector<status_light> lights = _get_status_lights();
 +        const int n = (int)lights.size();
 +        if (n > 0)
 +        {
++            vector<string> plain(n);
 +            const char** texts = new const char*[n];
 +            int* cols = new int[n];
 +            for (int i = 0; i < n; i++)
 +            {
-+                texts[i] = lights[i].text.c_str();
-+                cols[i] = (int)lights[i].colour;
++                plain[i] = lights[i].text.tostring();
++                texts[i] = plain[i].c_str();
++                cols[i] = _android_light_colour(lights[i]);
 +            }
 +            android_send_status_lights(texts, cols, n);
 +            delete[] texts;
@@ -859,7 +883,7 @@ index 3c3bfb8186..572e32f1ba 100644
      cursor_control coff(false);
      textcolour(LIGHTGREY);
  
-@@ -1559,66 +2067,112 @@ void print_stats()
+@@ -1574,66 +2087,113 @@ void print_stats()
      else if (you.redraw_magic_points)
          _print_stats_mp(1, 4);
  
@@ -870,15 +894,15 @@ index 3c3bfb8186..572e32f1ba 100644
 -        _print_stats_ac(1, ac_pos - rows_hidden);
 -    if (you.redraw_evasion)
 -        _print_stats_ev(1, ev_pos - rows_hidden);
-+    const int row5 = 5 - rows_hidden;
-+    const int row6 = 6 - rows_hidden;
-+    const int row7 = 7 - rows_hidden;
- 
+-
 -    for (int i = 0; i < NUM_STATS; ++i)
 -        if (you.redraw_stats[i])
 -            _print_stat(static_cast<stat_type>(i), 19, 5 + i - rows_hidden);
 -    you.redraw_stats.init(false);
--
++    const int row5 = 5 - rows_hidden;
++    const int row6 = 6 - rows_hidden;
++    const int row7 = 7 - rows_hidden;
+ 
 -    if (you.redraw_doom)
 -        _print_stats_doom(32, 5 - rows_hidden);
 +    // Row 5: Noise (cols 1-16) | AC (label col 18, value col 22) | EV (label
@@ -979,17 +1003,18 @@ index 3c3bfb8186..572e32f1ba 100644
 +    {
 +        extern void android_send_status_lights(
 +            const char** texts, const int* colours, int count);
-+        vector<status_light> lights;
-+        _get_status_lights(lights);
++        vector<status_light> lights = _get_status_lights();
 +        const int n = (int)lights.size();
 +        if (n > 0)
 +        {
++            vector<string> plain(n);
 +            const char** texts = new const char*[n];
 +            int* cols = new int[n];
 +            for (int i = 0; i < n; i++)
 +            {
-+                texts[i] = lights[i].text.c_str();
-+                cols[i] = (int)lights[i].colour;
++                plain[i] = lights[i].text.tostring();
++                texts[i] = plain[i].c_str();
++                cols[i] = _android_light_colour(lights[i]);
 +            }
 +            android_send_status_lights(texts, cols, n);
 +            delete[] texts;
@@ -1010,7 +1035,7 @@ index 3c3bfb8186..572e32f1ba 100644
  
  #ifndef USE_TILE_LOCAL
      assert_valid_cursor_pos();
-@@ -1627,23 +2181,21 @@ void print_stats()
+@@ -1642,23 +2202,21 @@ void print_stats()
  
  void print_stats_level()
  {
@@ -1047,7 +1072,7 @@ index 3c3bfb8186..572e32f1ba 100644
  }
  
  void draw_border()
-@@ -1655,33 +2207,46 @@ void draw_border()
+@@ -1670,33 +2228,46 @@ void draw_border()
  
      textcolour(Options.status_caption_colour);
  
@@ -1083,14 +1108,19 @@ index 3c3bfb8186..572e32f1ba 100644
 +        row5 = 4;
      else
 -        ac_pos = 5;
-+        row5 = 5;
-+    const int row6 = row5 + 1;
- 
+-
 -    int ev_pos = ac_pos + 1;
 -    int sh_pos = ac_pos + 2;
 -    int str_pos = ac_pos;
 -    int int_pos = ev_pos;
 -    int dex_pos = sh_pos;
++        row5 = 5;
++    const int row6 = row5 + 1;
+ 
+-    // "Health:" and "Magic:" printed elsewhere
+-    CGOTOXY(1, ac_pos, GOTO_STAT); CPRINTF("AC:");
+-    CGOTOXY(1, ev_pos, GOTO_STAT); CPRINTF("EV:");
+-    CGOTOXY(1, sh_pos, GOTO_STAT); CPRINTF("SH:");
 +    // "Health:"/"Magic:"/"XL:"/"Noise:"/"Doom:"/"Contam:"/"T:" printed elsewhere
 +    // AC:/EV:/SH: are shifted 1 col right of Str:/Int:/Dex: so the colons of
 +    // the 2-letter and 3-letter labels line up vertically.
@@ -1098,11 +1128,6 @@ index 3c3bfb8186..572e32f1ba 100644
 +    CGOTOXY(28, row5, GOTO_STAT); CPRINTF("EV:");
 +    CGOTOXY(37, row5, GOTO_STAT); CPRINTF("SH:");
  
--    // "Health:" and "Magic:" printed elsewhere
--    CGOTOXY(1, ac_pos, GOTO_STAT); CPRINTF("AC:");
--    CGOTOXY(1, ev_pos, GOTO_STAT); CPRINTF("EV:");
--    CGOTOXY(1, sh_pos, GOTO_STAT); CPRINTF("SH:");
--
 -    CGOTOXY(19, str_pos, GOTO_STAT); CPRINTF("Str:");
 -    CGOTOXY(19, int_pos, GOTO_STAT); CPRINTF("Int:");
 -    CGOTOXY(19, dex_pos, GOTO_STAT); CPRINTF("Dex:");
@@ -1117,7 +1142,7 @@ index 3c3bfb8186..572e32f1ba 100644
  }
  
  #ifndef USE_TILE_LOCAL
-@@ -2171,15 +2736,10 @@ static string _overview_screen_title(int sw)
+@@ -2220,15 +2791,10 @@ static string _overview_screen_title(int sw)
                                        species::name(you.species).c_str(),
                                        get_job_name(you.char_class));
  
@@ -1134,7 +1159,7 @@ index 3c3bfb8186..572e32f1ba 100644
  
      if (linelength >= sw)
      {
-@@ -2191,22 +2751,13 @@ static string _overview_screen_title(int sw)
+@@ -2240,22 +2806,13 @@ static string _overview_screen_title(int sw)
  
      // Still not enough?
      if (linelength >= sw)
@@ -1157,7 +1182,7 @@ index 3c3bfb8186..572e32f1ba 100644
      text += "</yellow>\n";
  
      return text;
-@@ -2296,15 +2847,15 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2336,15 +2893,15 @@ static vector<formatted_string> _get_overview_stats()
  {
      formatted_string entry;
  
@@ -1176,7 +1201,7 @@ index 3c3bfb8186..572e32f1ba 100644
  
      entry.textcolour(HUD_CAPTION_COLOUR);
      if (player_drained())
-@@ -2423,6 +2974,24 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2463,6 +3020,24 @@ static vector<formatted_string> _get_overview_stats()
      cols.add_formatted(2, entry.to_colour_string(), false);
      entry.clear();
  
@@ -1201,7 +1226,7 @@ index 3c3bfb8186..572e32f1ba 100644
      entry.textcolour(HUD_CAPTION_COLOUR);
      entry.cprintf("XL:     ");
  
-@@ -2438,7 +3007,7 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2478,7 +3053,7 @@ static vector<formatted_string> _get_overview_stats()
          entry.cprintf("%d%%", get_exp_progress());
      }
  
@@ -1210,7 +1235,7 @@ index 3c3bfb8186..572e32f1ba 100644
      entry.clear();
  
      entry.textcolour(HUD_CAPTION_COLOUR);
-@@ -2453,7 +3022,7 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2493,7 +3068,7 @@ static vector<formatted_string> _get_overview_stats()
  #endif
      entry += formatted_string::parse_string(godpowers);
  
@@ -1219,7 +1244,7 @@ index 3c3bfb8186..572e32f1ba 100644
      entry.clear();
  
      if (!you.has_mutation(MUT_INNATE_CASTER))
-@@ -2465,7 +3034,7 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2505,7 +3080,7 @@ static vector<formatted_string> _get_overview_stats()
          entry.cprintf("%d/%d levels left",
                        player_spell_levels(), player_total_spell_levels());
  
@@ -1228,7 +1253,7 @@ index 3c3bfb8186..572e32f1ba 100644
          entry.clear();
      }
  
-@@ -2483,11 +3052,11 @@ static vector<formatted_string> _get_overview_stats()
+@@ -2523,11 +3098,11 @@ static vector<formatted_string> _get_overview_stats()
          entry.textcolour(HUD_VALUE_COLOUR);
          entry.cprintf("%d", you.deaths);
  
@@ -1242,7 +1267,7 @@ index 3c3bfb8186..572e32f1ba 100644
  }
  
  // generator of resistance strings:
-@@ -2629,7 +3198,10 @@ static vector<formatted_string> _get_overview_resistances(
+@@ -2672,7 +3247,10 @@ static vector<formatted_string> _get_overview_resistances(
  class overview_popup : public formatted_scroller
  {
  public:
@@ -1254,7 +1279,7 @@ index 3c3bfb8186..572e32f1ba 100644
      vector<char> equip_chars;
  private:
      maybe_bool process_key(int ch) override
-@@ -2658,6 +3230,10 @@ void print_overview_screen()
+@@ -2701,6 +3279,10 @@ void print_overview_screen()
          overview.add_formatted_string(bline, true);
      overview.add_text("\n");
  
@@ -1265,7 +1290,7 @@ index 3c3bfb8186..572e32f1ba 100644
      {
          vector<formatted_string> blines =
              _get_overview_resistances(overview.equip_chars, num_cols);
-@@ -2683,6 +3259,13 @@ string dump_overview_screen()
+@@ -2726,6 +3308,13 @@ string dump_overview_screen()
      }
      text += "\n";
  
@@ -1279,7 +1304,7 @@ index 3c3bfb8186..572e32f1ba 100644
      vector<char> equip_chars;
      for (const formatted_string &bline
              : _get_overview_resistances(equip_chars, 640))
-@@ -2703,6 +3286,32 @@ string dump_overview_screen()
+@@ -2746,6 +3335,32 @@ string dump_overview_screen()
      return text;
  }
  

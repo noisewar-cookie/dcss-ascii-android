@@ -151,8 +151,8 @@ public class RegionRouter implements TerminalRenderer
 	// brand ability in god-abil.cc.
 	// Adjust slots ('=') uses two prompts back to back: "Adjust which item?"
 	// then "Adjust to which letter?" — both share the "Adjust " prefix.
-	// "Zap which item?" is evoke.cc's wand prompt; "Uncurse and destroy
-	// which item?" is Ashenzari's curse ability.
+	// "Zap which item?" is evoke.cc's wand prompt; "Unbind and destroy
+	// which item?" and "Bind which item?" are Ashenzari's abilities.
 	// AcquireMenu emits "Choose an item to acquire." (regular acquirement,
 	// Okawaru/Trog gifts) or "Choose a gizmo to assemble." (Coglin gizmo).
 	private static final String[] ITEMS_ROW0_PREFIXES = {
@@ -184,7 +184,8 @@ public class RegionRouter implements TerminalRenderer
 		"Enchant which weapon",
 		"Enchant which item",
 		"Brand which weapon",
-		"Uncurse and destroy which item",
+		"Unbind and destroy which item",
+		"Bind which item",
 		"Choose an item to acquire",
 		"Choose a gizmo to assemble",
 		"Welcome to ",
@@ -295,7 +296,7 @@ public class RegionRouter implements TerminalRenderer
 	// newgame "Welcome..." (no "Hello," prefix), so this anchor is unique.
 	private static final String MAINMENU_ANCHOR = "Hello, welcome to Dungeon Crawl";
 
-	// Newgame panel rectangles. Hardcoded to upstream 0.34 layout —
+	// Newgame panel rectangles. Hardcoded to upstream 0.35 layout —
 	// m_main_items is OuterMenu(true, 3, 20) with set_margin_for_crt(1, 0),
 	// so the welcome row sits at row 0, content starts at row 2 after the
 	// 1-row top margin, and the 3-col grid splits 80 cols into ~27/27/26.
@@ -322,11 +323,15 @@ public class RegionRouter implements TerminalRenderer
 	// Background welcome panel includes the CRT margin row as a visible spacer.
 	public static final int NEWGAME_BG_WELCOME_ROW1 = 3;
 	// Background categories start one row later than species (extra prompt row).
+	// 0.35 job_groups: col 0 Warrior/Warrior-mage, col 1 Zealot/Adventurer/Metamorph.
 	public static final int NEWGAME_BG_WARRIOR_ROW0    = 3,  NEWGAME_BG_WARRIOR_ROW1    = 9;
-	public static final int NEWGAME_BG_ZEALOT_ROW0     = 9,  NEWGAME_BG_ZEALOT_ROW1     = 13;
-	public static final int NEWGAME_BG_ADVENTURER_ROW0 = 3,  NEWGAME_BG_ADVENTURER_ROW1 = 8;
-	public static final int NEWGAME_BG_WARMAGE_ROW0    = 8,  NEWGAME_BG_WARMAGE_ROW1    = 13;
+	public static final int NEWGAME_BG_WARMAGE_ROW0    = 9,  NEWGAME_BG_WARMAGE_ROW1    = 14;
+	public static final int NEWGAME_BG_ZEALOT_ROW0     = 3,  NEWGAME_BG_ZEALOT_ROW1     = 7;
+	public static final int NEWGAME_BG_ADVENTURER_ROW0 = 7,  NEWGAME_BG_ADVENTURER_ROW1 = 11;
+	public static final int NEWGAME_BG_METAMORPH_ROW0  = 11, NEWGAME_BG_METAMORPH_ROW1  = 15;
 	public static final int NEWGAME_BG_MAGE_ROW0       = 3,  NEWGAME_BG_MAGE_ROW1       = 14;
+	// First row below the background grid (Metamorph's last item is row 14).
+	public static final int NEWGAME_BG_SUB_ROW0 = 15;
 
 	private final List<RegionTermView> splitRegions = new ArrayList<>();
 	private RegionTermView fullView;
@@ -379,6 +384,7 @@ public class RegionRouter implements TerminalRenderer
 	private RegionTermView ngbZealotView;
 	private RegionTermView ngbAdventurerView;
 	private RegionTermView ngbWarMageView;
+	private RegionTermView ngbMetamorphView;
 	private RegionTermView ngbMageView;
 	// Sub-options block: split upstream's "description Switcher above 2-col
 	// sub-items grid" into three panels per screen so the whole block reads
@@ -957,12 +963,13 @@ public class RegionRouter implements TerminalRenderer
 
 	public void setNewgameBackgroundPanels(RegionTermView warrior,
 			RegionTermView zealot, RegionTermView adventurer,
-			RegionTermView warMage, RegionTermView mage)
+			RegionTermView warMage, RegionTermView metamorph, RegionTermView mage)
 	{
 		this.ngbWarriorView = warrior;
 		this.ngbZealotView = zealot;
 		this.ngbAdventurerView = adventurer;
 		this.ngbWarMageView = warMage;
+		this.ngbMetamorphView = metamorph;
 		this.ngbMageView = mage;
 	}
 
@@ -1184,11 +1191,11 @@ public class RegionRouter implements TerminalRenderer
 		// many empty rows upstream stacked above the description text.
 		// Species: m_main_items is 10 rows (9 items + title), its bottom
 		// margin is the only leading blank → 0 stripped, 1 kept. Background:
-		// m_main_items is 11 rows (10 Mage items + title), so both its
+		// m_main_items is 12 rows (Metamorph ends at row 14), so both its
 		// bottom margin and descriptions' top margin are blank → 1 stripped,
 		// 1 kept. Either way the user sees one empty row between the last
 		// category item and the description.
-		int descStart = isSpecies ? NEWGAME_SUB_ROW0 : NEWGAME_SUB_ROW0 + 1;
+		int descStart = isSpecies ? NEWGAME_SUB_ROW0 : NEWGAME_BG_SUB_ROW0;
 		while (descStart + 1 < subItemRow
 				&& rowIsBlank(descStart) && rowIsBlank(descStart + 1))
 			descStart++;
@@ -1299,42 +1306,43 @@ public class RegionRouter implements TerminalRenderer
 		ngwSubRightView.setRowColShift(shifts);
 	}
 
-	// Background row 2 has only the col-0 group titles — Warrior, Adventurer,
-	// Mage. Zealot (col 0) and Warrior-mage (col 1) sit further down their
-	// columns and share the col-0/col-1 x ranges respectively. Zealot and
-	// Warrior-mage can be absent outright (their titles are checked at their
-	// own slot rows); the gated titles always exist. Returns true if any
-	// panel's bounds changed.
+	// Anchors are always-present titles (Warrior, Adventurer, Mage); Zealot,
+	// Warrior-mage and Metamorph can be absent (Demigod has no Zealot jobs).
 	private boolean applyNewgameBackgroundBounds()
 	{
 		if (ngbWarriorView == null || ngbZealotView == null
 				|| ngbAdventurerView == null || ngbWarMageView == null
-				|| ngbMageView == null)
+				|| ngbMetamorphView == null || ngbMageView == null)
 			return false;
 		int cWarrior = findColInRow(NEWGAME_BG_WARRIOR_ROW0, "Warrior");
-		int cAdv     = findColInRow(NEWGAME_BG_WARRIOR_ROW0, "Adventurer");
-		int cMage    = findColInRow(NEWGAME_BG_WARRIOR_ROW0, "Mage");
+		int cAdv     = findColInRow(NEWGAME_BG_ADVENTURER_ROW0, "Adventurer");
+		int cMage    = findColInRow(NEWGAME_BG_MAGE_ROW0, "Mage");
 		if (cWarrior < 0 || cAdv < 0 || cMage < 0)
 			return false;
 		boolean changed = false;
 		changed |= ngbWarriorView.setRegionCols(cWarrior, cAdv);
-		changed |= ngbZealotView.setRegionCols(cWarrior, cAdv);
+		changed |= ngbWarMageView.setRegionCols(cWarrior, cAdv);
+		changed |= ngbZealotView.setRegionCols(cAdv, cMage);
 		changed |= ngbAdventurerView.setRegionCols(cAdv, cMage);
-		changed |= ngbWarMageView.setRegionCols(cAdv, cMage);
+		changed |= ngbMetamorphView.setRegionCols(cAdv, cMage);
 		changed |= ngbMageView.setRegionCols(cMage, TERMINAL_COLS);
 		changed |= trimNewgameCategoryRows(ngbWarriorView, true,
 				NEWGAME_BG_WARRIOR_ROW0, NEWGAME_BG_WARRIOR_ROW1,
 				cWarrior, cAdv);
-		changed |= trimNewgameCategoryRows(ngbZealotView,
-				findColInRow(NEWGAME_BG_ZEALOT_ROW0, "Zealot") >= 0,
-				NEWGAME_BG_ZEALOT_ROW0, NEWGAME_BG_ZEALOT_ROW1,
-				cWarrior, cAdv);
-		changed |= trimNewgameCategoryRows(ngbAdventurerView, true,
-				NEWGAME_BG_ADVENTURER_ROW0, NEWGAME_BG_ADVENTURER_ROW1,
-				cAdv, cMage);
 		changed |= trimNewgameCategoryRows(ngbWarMageView,
 				findColInRow(NEWGAME_BG_WARMAGE_ROW0, "Warrior-mage") >= 0,
 				NEWGAME_BG_WARMAGE_ROW0, NEWGAME_BG_WARMAGE_ROW1,
+				cWarrior, cAdv);
+		changed |= trimNewgameCategoryRows(ngbZealotView,
+				findColInRow(NEWGAME_BG_ZEALOT_ROW0, "Zealot") >= 0,
+				NEWGAME_BG_ZEALOT_ROW0, NEWGAME_BG_ZEALOT_ROW1,
+				cAdv, cMage);
+		changed |= trimNewgameCategoryRows(ngbAdventurerView, true,
+				NEWGAME_BG_ADVENTURER_ROW0, NEWGAME_BG_ADVENTURER_ROW1,
+				cAdv, cMage);
+		changed |= trimNewgameCategoryRows(ngbMetamorphView,
+				findColInRow(NEWGAME_BG_METAMORPH_ROW0, "Metamorph") >= 0,
+				NEWGAME_BG_METAMORPH_ROW0, NEWGAME_BG_METAMORPH_ROW1,
 				cAdv, cMage);
 		changed |= trimNewgameCategoryRows(ngbMageView, true,
 				NEWGAME_BG_MAGE_ROW0, NEWGAME_BG_MAGE_ROW1,
@@ -1490,7 +1498,7 @@ public class RegionRouter implements TerminalRenderer
 		RegionTermView[] ng = {
 				ngsSimpleView, ngsIntermediateView, ngsAdvancedView,
 				ngbWarriorView, ngbZealotView, ngbAdventurerView,
-				ngbWarMageView, ngbMageView,
+				ngbWarMageView, ngbMetamorphView, ngbMageView,
 				ngsDescView, ngsSubLeftView, ngsSubRightView,
 				ngbDescView, ngbSubLeftView, ngbSubRightView,
 				ngwContentView, ngwSubLeftView, ngwSubRightView };

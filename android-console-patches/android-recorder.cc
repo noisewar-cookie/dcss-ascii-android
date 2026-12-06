@@ -1,7 +1,7 @@
 /**
  * @file
  * @brief Game recording — Knowledge-track snapshot builder and Message-track
- *        capture, written against DCSS 0.34.1. See android-recorder.h for the
+ *        capture, written against DCSS 0.35.0. See android-recorder.h for the
  *        visibility rule and RecordingImplementation.md for the design.
  *
  * Snapshot payload sent to Java (NativeWrapper.onRecSnapshot(byte[])):
@@ -452,7 +452,7 @@ void build_panels(ostringstream &o, int kind_end, const string &level,
 
     panel("overview", android_overview_screen());
     panel("dungeon", overview_description_string(true));
-    panel("mutations", describe_mutations(false));
+    panel("mutations", describe_muts_for_chardump(false));
     panel("abilities_list", print_abilities());
     for (const char *sec : k_dump_panels)
         panel(sec, android_chardump_section(sec));

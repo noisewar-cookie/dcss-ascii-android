@@ -76,7 +76,7 @@ LOCAL_SHORT_COMMANDS := true
 
 LOCAL_CFLAGS += -DCLUA_BINDINGS -DWIZARD -DASSERTS -DUNIX -DCRAWL_HAVE_USLEEP -DCRAWL_HAVE_FDATASYNC -fsigned-char -frtti -std=c++17 -fexceptions
 
-# Source list based on 0.34.1 Makefile.obj OBJECTS
+# Source list based on 0.35.0 Makefile.obj OBJECTS
 # Excludes: libunix.cc (replaced by libandroid.cc)
 # Excludes all TILES_OBJECTS, GLTILES_OBJECTS (no SDL2/tiles in console mode)
 # Includes: libandroid.cc, main.cc, version.cc, rltiles tiledef-*.cc, prebuilt levcomp
@@ -156,7 +156,6 @@ CRAWLSRC = \
 	geom2d.cc \
 	ghost.cc \
 	god-abil.cc \
-	god-blessing.cc \
 	god-companions.cc \
 	god-conduct.cc \
 	god-item.cc \
@@ -177,6 +176,7 @@ CRAWLSRC = \
 	json.cc \
 	kills.cc \
 	known-items.cc \
+	l-autofight.cc \
 	l-colour.cc \
 	l-crawl.cc \
 	l-debug.cc \
@@ -240,6 +240,7 @@ CRAWLSRC = \
 	mon-explode.cc \
 	mon-gear.cc \
 	mon-info.cc \
+	mon-lurk.cc \
 	mon-movetarget.cc \
 	mon-pathfind.cc \
 	mon-pick.cc \

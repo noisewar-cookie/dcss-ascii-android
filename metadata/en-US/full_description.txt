@@ -22,7 +22,7 @@ PRIVACY & PERMISSIONS
 • No ads, tracking, data collection, or account required.
 
 ABOUT THIS PORT
-Wraps DCSS 0.34.1 (upstream: github.com/crawl/crawl). Forked from Michael Barlow's original Android port and updated for modern Android. Licensed under GPL-2.0-or-later. Game content under its respective licenses (see in-app credits).
+Wraps DCSS 0.35.0 (upstream: github.com/crawl/crawl). Forked from Michael Barlow's original Android port and updated for modern Android. Licensed under GPL-2.0-or-later. Game content under its respective licenses (see in-app credits).
 
 Source code: https://github.com/noisewar-cookie/dcss-ascii-android (GPL-2.0-or-later)
 

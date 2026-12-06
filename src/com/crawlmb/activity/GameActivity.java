@@ -2670,15 +2670,18 @@ public class GameActivity extends Activity
 		RegionTermView ngbWarrior = makeNewgameCategoryView(
 				RegionRouter.NEWGAME_BG_WARRIOR_ROW0, RegionRouter.NEWGAME_COL_LEFT,
 				RegionRouter.NEWGAME_BG_WARRIOR_ROW1, RegionRouter.NEWGAME_COL_LEFT_END);
+		RegionTermView ngbWarMage = makeNewgameCategoryView(
+				RegionRouter.NEWGAME_BG_WARMAGE_ROW0, RegionRouter.NEWGAME_COL_LEFT,
+				RegionRouter.NEWGAME_BG_WARMAGE_ROW1, RegionRouter.NEWGAME_COL_LEFT_END);
 		RegionTermView ngbZealot = makeNewgameCategoryView(
-				RegionRouter.NEWGAME_BG_ZEALOT_ROW0, RegionRouter.NEWGAME_COL_LEFT,
-				RegionRouter.NEWGAME_BG_ZEALOT_ROW1, RegionRouter.NEWGAME_COL_LEFT_END);
+				RegionRouter.NEWGAME_BG_ZEALOT_ROW0, RegionRouter.NEWGAME_COL_MID,
+				RegionRouter.NEWGAME_BG_ZEALOT_ROW1, RegionRouter.NEWGAME_COL_MID_END);
 		RegionTermView ngbAdventurer = makeNewgameCategoryView(
 				RegionRouter.NEWGAME_BG_ADVENTURER_ROW0, RegionRouter.NEWGAME_COL_MID,
 				RegionRouter.NEWGAME_BG_ADVENTURER_ROW1, RegionRouter.NEWGAME_COL_MID_END);
-		RegionTermView ngbWarMage = makeNewgameCategoryView(
-				RegionRouter.NEWGAME_BG_WARMAGE_ROW0, RegionRouter.NEWGAME_COL_MID,
-				RegionRouter.NEWGAME_BG_WARMAGE_ROW1, RegionRouter.NEWGAME_COL_MID_END);
+		RegionTermView ngbMetamorph = makeNewgameCategoryView(
+				RegionRouter.NEWGAME_BG_METAMORPH_ROW0, RegionRouter.NEWGAME_COL_MID,
+				RegionRouter.NEWGAME_BG_METAMORPH_ROW1, RegionRouter.NEWGAME_COL_MID_END);
 		RegionTermView ngbMage = makeNewgameCategoryView(
 				RegionRouter.NEWGAME_BG_MAGE_ROW0, RegionRouter.NEWGAME_COL_RIGHT,
 				RegionRouter.NEWGAME_BG_MAGE_ROW1, RegionRouter.NEWGAME_COL_RIGHT_END);
@@ -2691,11 +2694,13 @@ public class GameActivity extends Activity
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 		newgameBackground.addView(ngbWarrior, new LinearLayout.LayoutParams(
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+		newgameBackground.addView(ngbWarMage, new LinearLayout.LayoutParams(
+				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 		newgameBackground.addView(ngbZealot, new LinearLayout.LayoutParams(
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 		newgameBackground.addView(ngbAdventurer, new LinearLayout.LayoutParams(
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-		newgameBackground.addView(ngbWarMage, new LinearLayout.LayoutParams(
+		newgameBackground.addView(ngbMetamorph, new LinearLayout.LayoutParams(
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 		newgameBackground.addView(ngbMage, new LinearLayout.LayoutParams(
 				LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
@@ -2810,6 +2815,7 @@ public class GameActivity extends Activity
 		router.addRegion(ngbZealot, RegionRouter.MenuType.NEWGAME_BACKGROUND);
 		router.addRegion(ngbAdventurer, RegionRouter.MenuType.NEWGAME_BACKGROUND);
 		router.addRegion(ngbWarMage, RegionRouter.MenuType.NEWGAME_BACKGROUND);
+		router.addRegion(ngbMetamorph, RegionRouter.MenuType.NEWGAME_BACKGROUND);
 		router.addRegion(ngbMage, RegionRouter.MenuType.NEWGAME_BACKGROUND);
 		router.addRegion(ngbDesc, RegionRouter.MenuType.NEWGAME_BACKGROUND);
 		router.addRegion(ngbSubLeft, RegionRouter.MenuType.NEWGAME_BACKGROUND);
@@ -2822,7 +2828,7 @@ public class GameActivity extends Activity
 		router.setNewgameBackgroundContainer(ngbScroll);
 		router.setNewgameSpeciesPanels(ngsSimple, ngsIntermediate, ngsAdvanced);
 		router.setNewgameBackgroundPanels(ngbWarrior, ngbZealot, ngbAdventurer,
-				ngbWarMage, ngbMage);
+				ngbWarMage, ngbMetamorph, ngbMage);
 		router.setNewgameSubPanels(ngsDesc, ngsSubLeft, ngsSubRight,
 				ngbDesc, ngbSubLeft, ngbSubRight);
 		router.setNewgameWeaponContainer(ngwScroll);

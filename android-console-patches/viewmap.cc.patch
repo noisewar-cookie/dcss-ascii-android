@@ -1,8 +1,10 @@
+diff --git a/crawl-ref/source/viewmap.cc b/crawl-ref/source/viewmap.cc
+index 5b72e41507..a1464b33b0 100644
 --- a/crawl-ref/source/viewmap.cc
 +++ b/crawl-ref/source/viewmap.cc
-@@ -42,6 +42,13 @@
- #ifdef USE_TILE
- #endif
+@@ -40,6 +40,13 @@
+ #include "viewchar.h"
+ #include "viewgeom.h"
  
 +// Android-only: JNI hook that Java uses to re-center the physical LEVELMAP
 +// viewport on the player each time the map is opened or the tracked level
@@ -14,7 +16,7 @@
  #ifndef USE_TILE_LOCAL
  /**
   * Get a console colour for representing the travel possibility at the given
-@@ -258,7 +265,8 @@
+@@ -257,7 +264,8 @@ static int _find_feature(const vector<coord_def>& features,
  #ifndef USE_TILE_LOCAL
  static int _get_number_of_lines_levelmap()
  {
@@ -24,15 +26,19 @@
  }
  
  static void _draw_level_map(int start_x, int start_y, bool travel_mode,
-@@ -465,13 +473,15 @@
- 
-     cprintf("%s", chop_string(
-                     uppercase_first(level_id::current().describe(true, true))
--                      + pstr, columns - helplen).c_str());
-+                      + pstr, columns).c_str());
- 
-     cgotoxy(max(1, (columns - titlelen) / 2), 1);
-     title.display();
+@@ -554,7 +562,8 @@ static void _draw_title(const map_control_state &m_state, const int columns)
+         extra += make_stringf(" (%d, %d)", cpos.x, cpos.y);
+ #endif // WIZARD
+     int xwidth = strwidth(extra);
+-    int allowed = columns - helplen - 1;
++    // Android: the help hint has its own row, so the title gets full width.
++    int allowed = columns;
+     if (xwidth < allowed)
+         pstr = chop_string(descr, allowed - xwidth, false) + extra;
+     else
+@@ -571,8 +580,10 @@ static void _draw_title(const map_control_state &m_state, const int columns)
+         title.display();
+     }
  
 +    // Help hint moved to its own row so the level name isn't truncated by
 +    // the right-aligned hint on narrow screens.
@@ -42,7 +48,7 @@
      help.display();
  }
  #endif
-@@ -619,7 +629,14 @@
+@@ -730,7 +741,14 @@ static map_view_state _init_view_state(const map_control_state& state)
  
      const auto map_lines = max_y - min_y + 1;
  
@@ -58,8 +64,7 @@
  
      auto screen_y = state.lpos.pos.y;
  
-@@ -643,7 +653,30 @@
-     // Finally, adjust the upper left corner for the view state so that it is
+@@ -755,6 +773,29 @@ static map_view_state _init_view_state(const map_control_state& state)
      // appropriately scrolled relative to the cursor.
      return _get_view_state(ul, state);
  }
@@ -89,8 +94,7 @@
  #endif
  
  class UIMapView : public ui::Widget
-@@ -684,13 +717,20 @@
- 
+@@ -804,12 +845,19 @@ public:
  #ifndef USE_TILE_LOCAL
          const auto view = _get_view_state(view_ul, m_state);
          view_ul = view.start;
@@ -101,7 +105,7 @@
 +            android_map_anchor(view.cursor.x, view.cursor.y + 2);
 +            m_recenter = false;
 +        }
-         _draw_title(m_state.lpos.pos, *m_state.feats, m_region.width);
+         _draw_title(m_state, m_region.width);
 -        const ui::Region map_region = {0, 1, m_region.width, m_region.height - 1};
 +        // Header occupies rows 0-1 (level/stairs and the help hint).
 +        const ui::Region map_region = {0, 2, m_region.width, m_region.height - 2};
@@ -113,7 +117,8 @@
  #endif
      }
  
-@@ -761,20 +801,32 @@
+@@ -895,6 +943,9 @@ public:
+ 
      void process_command(command_type cmd)
      {
 +#ifndef USE_TILE_LOCAL
@@ -122,18 +127,10 @@
          auto ret = process_map_command(cmd, m_state);
          // reentry happens if during the process, something else called in to
          // set_lpos. E.g. this can happen via a describe popup. If this
-         // happened, then it set m_state and we don't want to overwrite it.
-         // TODO some refactoring to make this cleaner
-         if (!check_and_reset_reentry())
-             m_state = std::move(ret);
- 
-         if (!m_state.map_alive)
-             return;
- 
-         if (m_state.lpos.id != level_id::current())
+@@ -910,6 +961,15 @@ public:
              goto_level();
  
-         m_state.lpos.pos = m_state.lpos.pos.clamped(known_map_bounds());
+         clamp_lpos();
 +
 +#ifndef USE_TILE_LOCAL
 +        // A landmark jump can put the cursor outside the part of the map the
@@ -146,7 +143,7 @@
      }
  
      void set_lpos(level_pos dest)
-@@ -826,6 +878,9 @@
+@@ -961,6 +1021,9 @@ public:
  #ifndef USE_TILE_LOCAL
          auto s = _init_view_state(m_state);
          view_ul = s.start;
@@ -156,8 +153,7 @@
  #endif
  
          _expose();
-@@ -888,5 +943,8 @@
-     bool m_reentry;
+@@ -1030,6 +1093,9 @@ private:
  
  #ifndef USE_TILE_LOCAL
      coord_def view_ul;
@@ -165,3 +161,5 @@
 +    // into a fresh android_map_anchor for the new cursor cell.
 +    bool m_recenter = false;
  #endif
+ 
+ #ifdef USE_TILE_LOCAL
