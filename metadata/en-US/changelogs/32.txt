@@ -1,0 +1,11 @@
+Release 32 (0.35.0)
+
+New Features:
+• Updated to DCSS 0.35: “Winds of Chaos”. See official site for full release notes.
+• Gale Centaur species, Mystic and Stalker backgrounds, reworked Xom and more.
+
+Bug Fixes:
+• Help now shows the full, current DCSS credits.
+
+Note:
+• Existing saves carry over, but new saves are incompatible with older app versions.
